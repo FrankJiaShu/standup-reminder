@@ -74,6 +74,7 @@ LEGACY_CONFIG_PATH = os.path.join(_app_dir, "config.json")  # 旧版放在程序
 WEB_HOST = "0.0.0.0"
 WEB_PORT = 8767   # 8765 被 wecom-bridge 占用
 BASE_PATH          = "/remind"          # Tailscale Serve 子路径（见 配置Tailscale访问.bat）
+GITHUB_URL         = "https://github.com/FrankJiaShu/standup-reminder"
 APP_NAME = "久坐提醒"
 
 
@@ -578,6 +579,9 @@ body{margin:0;color:var(--fg);font:15px/1.55 system-ui,"Segoe UI","Microsoft YaH
             radial-gradient(900px 480px at 108% 6%,#0e3140 0%,transparent 55%),var(--bg)}
 .wrap{max-width:780px;margin:0 auto;padding:26px 18px 48px}
 .brand{display:flex;align-items:center;gap:14px}
+.gh{margin-left:auto;color:var(--mut);transition:.15s;display:grid;place-items:center;padding:6px;border-radius:10px}
+.gh:hover{color:var(--fg);background:rgba(255,255,255,.06);transform:scale(1.08)}
+.gh svg{width:22px;height:22px}
 .logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;
  background:linear-gradient(135deg,#41d7ff,#1e6fff);box-shadow:0 6px 20px rgba(45,140,255,.35)}
 .logo svg{width:24px;height:24px}
@@ -621,6 +625,9 @@ ul.hist{list-style:none;margin:0;padding:0;font-size:13px}
 ul.hist li{padding:6px 0 6px 18px;color:var(--mut);position:relative;border-bottom:1px dashed rgba(255,255,255,.06)}
 ul.hist li::before{content:"";position:absolute;left:2px;top:13px;width:7px;height:7px;border-radius:50%;background:#3d8bff;opacity:.7}
 ul.hist li b{color:#dbe6f5;font-weight:550;font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;text-align:center;margin-top:26px}
+.foot a{color:var(--acc);text-decoration:none}
+.foot a:hover{text-decoration:underline}
 dialog{background:#141b2b;color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,92vw)}
 dialog::backdrop{background:rgba(4,8,16,.6)}
 dialog h3{margin:0 0 14px;font-size:16px}
@@ -639,6 +646,9 @@ input:focus{outline:none;border-color:var(--acc)}
 <div class="brand">
   <div class="logo"><svg viewBox="0 0 64 64"><path d="M32 6 C23 18 14 26 14 38 a18 18 0 0 0 36 0 C50 26 41 18 32 6 Z" fill="#fff"/><circle cx="26" cy="43" r="4.5" fill="#1e6fff" opacity=".45"/></svg></div>
   <h1>久坐提醒控制台</h1>
+  <a class="gh" href="__GITHUB_URL__" target="_blank" rel="noopener" title="GitHub 开源仓库">
+    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
 </div>
 <p class="hint">🔔 到点前 5 分钟先预告（接水/起身准备）· 开会/离开静默顺延并指数重提 · 一切在 ⚙️ 设置 里 DIY，与 config.json 等效</p>
 <div class="sub" id="sub">连接中…</div>
@@ -651,6 +661,7 @@ input:focus{outline:none;border-color:var(--acc)}
 </div>
 <div class="cards" id="cards"></div>
 <h2>最近事件</h2><ul class="hist" id="hist"></ul>
+<p class="foot">💧 StandupReminder · 开源免费 · <a href="__GITHUB_URL__" target="_blank" rel="noopener">GitHub 仓库</a> · 觉得好用点个 ⭐</p>
 <dialog id="cfgDlg">
   <h3>⚙️ 提醒设置（保存立即生效）</h3>
   <div id="typeRows"></div>
@@ -732,6 +743,7 @@ async function saveCfg(){
   if(j.ok){cfgDlg.close();refresh()}else{$('cfgErr').textContent=j.error||'保存失败'}}catch(e){$('cfgErr').textContent='保存失败'}
 }
 </script></div></body></html>"""
+PAGE = PAGE.replace("__GITHUB_URL__", GITHUB_URL)
 
 
 class Handler(BaseHTTPRequestHandler):
