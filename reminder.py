@@ -444,6 +444,8 @@ def scheduler_loop() -> None:
         time.sleep(1)
         now = time.time()
         ticks += 1
+        if ticks % 30 == 0:  # 托盘悬停文本：前三个任务倒计时
+            refresh_tooltip()
         if ticks % 5 == 0:  # config.json 手工修改热加载（每 5 秒探测一次）
             m = _cfg_mtime()
             if m is not None and m != last_mtime:
@@ -817,6 +819,36 @@ def run_web() -> None:
 
 
 # ====================== 托盘 ======================
+ICON: "pystray.Icon | None" = None  # type: ignore[assignment]
+
+
+def tooltip_text() -> str:
+    """托盘悬停文本：前三个任务与倒计时（Windows tooltip 上限 128 字符）。"""
+    with LOCK:
+        now = time.time()
+        lines = []
+        for ts in STATES[:3]:
+            rem = max(0, int(ts.next_fire - now))
+            mark = " ·待确认" if ts.pending else ""
+            lines.append(f"{ts.emoji}{ts.name} {rem // 60:02d}:{rem % 60:02d}{mark}")
+        hidden = len(STATES) - 3
+        if hidden > 0:
+            lines.append(f"(+{hidden} 项)")
+        return f"{APP_NAME}\n" + "\n".join(lines)
+
+
+def refresh_tooltip() -> None:
+    if ICON is None:
+        return
+    text = tooltip_text()
+    if text != ICON.title:
+        ICON.title = text
+        try:
+            ICON._update_title()  # NIM_MODIFY 立即刷新悬停提示
+        except Exception:
+            pass
+
+
 def _make_icon_image():
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
@@ -853,6 +885,7 @@ def on_quit(icon, item) -> None:
 
 
 def run_tray() -> None:
+    global ICON
     import pystray
     menu = pystray.Menu(
         pystray.MenuItem("打开控制台", on_open_console, default=True),  # 双击托盘 = 打开浏览器
@@ -862,7 +895,8 @@ def run_tray() -> None:
         pystray.MenuItem("退出", on_quit),
     )
     icon = pystray.Icon("standup_reminder", _make_icon_image(),
-                        f"{APP_NAME}：托盘提醒 + 控制台 :{WEB_PORT}", menu)
+                        tooltip_text(), menu)
+    ICON = icon
     threading.Thread(target=scheduler_loop, daemon=True).start()
     threading.Thread(target=run_web, daemon=True).start()
     icon.run()
