@@ -444,8 +444,9 @@ def scheduler_loop() -> None:
         time.sleep(1)
         now = time.time()
         ticks += 1
-        if ticks % 30 == 0:  # 托盘悬停文本：前三个任务倒计时
-            refresh_tooltip()
+        # 托盘悬停文本每秒同步一次 szTip：Windows 的 tooltip 是“进入时快照”，
+        # 悬停期间不会滚动更新，移开再放上去才能看到新数字
+        refresh_tooltip()
         if ticks % 5 == 0:  # config.json 手工修改热加载（每 5 秒探测一次）
             m = _cfg_mtime()
             if m is not None and m != last_mtime:
