@@ -54,7 +54,12 @@ DEFAULT_CONFIG = {
     "tailscale_dns": "",        # 你的 MagicDNS 域名（如 xxx.ts.net），用于推送消息里拼看板链接；留空则不带链接
 }
 
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+# exe(PyInstaller) 模式下 __file__ 指向临时解压目录，配置必须落在 exe 旁边才能持久化
+if getattr(sys, "frozen", False):
+    _app_dir = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    _app_dir = os.path.dirname(os.path.abspath(__file__))
+CONFIG_PATH = os.path.join(_app_dir, "config.json")
 WEB_HOST = "0.0.0.0"
 WEB_PORT = 8767   # 8765 被 wecom-bridge 占用
 BASE_PATH          = "/remind"          # Tailscale Serve 子路径（见 配置Tailscale访问.bat）
