@@ -177,7 +177,8 @@ start.vbs                                :: 无窗口启动（托盘 + 控制台
 ## 🛠 开发与发版
 
 - 自检：`py reminder.py --test`（调度 6 场景 + Web API 端到端 + 真实通知）
-- 打包由 GitHub Actions 自动完成：`git tag v1.2.3 && git push origin v1.2.3` → 自动出 exe + zip 双资产 Release；重建某版本：Actions 手动运行 Release 工作流填 tag
+- 打包由 GitHub Actions 自动完成：`git tag v1.2.3 && git push origin v1.2.3` → 自动出安装器 + exe + zip 三资产 Release；重建某版本：Actions 手动运行 Release 工作流填 tag
+- 完整发版流程（版本号规则、验收清单、撤版方法）：**[docs/RELEASE.md](docs/RELEASE.md)**
 - runner 从仓库文件打包，`config.json` 不在仓库，天然不会泄漏
 
 ## 📄 License
