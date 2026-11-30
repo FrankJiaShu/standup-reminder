@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要打包发布的 tag（如 v1.0.0）'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Pack zip
+        shell: pwsh
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          Compress-Archive -Path reminder.py,requirements.txt,start.vbs,安装开机自启.bat,配置Tailscale访问.bat,config.example.json,README.md -DestinationPath "standup-reminder-$env:TAG-win.zip" -Force
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "standup-reminder-$env:TAG-win.zip"))
+          if ($zip.Entries.FullName -contains 'config.json') { throw 'config.json 不应出现在发布包' }
+
+      - name: Create release and upload
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          files: standup-reminder-*-win.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
