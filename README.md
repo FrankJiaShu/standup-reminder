@@ -85,6 +85,10 @@ start.vbs                 :: 双击启动（托盘图标 + 控制台，无黑窗
 - `WEB_PORT / BASE_PATH` 仍在 reminder.py 顶部（改后需重启）
 - 自动开会检测（读日历 / 会议进程 / 摄像头占用）：改 `deferred_now()` 一个函数即可
 
+## 发版（维护者）
+
+打包由 GitHub Actions 自动完成：`git tag v1.2.3 && git push origin v1.2.3` → 自动打包 zip 并创建 Release（含自动变更日志）。重建某个版本：Actions 页面手动运行 Release 工作流填 tag 即可。runner 上从仓库文件打包，`config.json` 不在仓库，天然不会泄漏。
+
 ## 手机上收到提醒（企微群机器人推送）
 
 人不在电脑前时，提醒通过**企微群机器人 webhook** 推到手机（企微 App 弹通知）。配置在 `config.json` 的 `wecom_webhook` 段，⚙️ 设置面板同款可改：
