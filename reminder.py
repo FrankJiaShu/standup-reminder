@@ -855,8 +855,8 @@ def on_quit(icon, item) -> None:
 def run_tray() -> None:
     import pystray
     menu = pystray.Menu(
-        pystray.MenuItem("我做到了 ✓（全部）", on_done, default=True),
-        pystray.MenuItem("打开控制台", on_open_console),
+        pystray.MenuItem("打开控制台", on_open_console, default=True),  # 双击托盘 = 打开浏览器
+        pystray.MenuItem("我做到了 ✓（全部）", on_done),
         pystray.MenuItem("立即提醒（测试通知）", on_test_now),
         pystray.MenuItem("开会模式（静默顺延）", on_toggle_meeting, checked=lambda item: MEETING),
         pystray.MenuItem("退出", on_quit),
@@ -1023,7 +1023,7 @@ def main() -> None:
     print(f"[{now_str()}] {APP_NAME}已启动："
           f"{'、'.join(f'{t['name']}每{t['interval_min']}分钟' for t in CFG['types'])}；"
           f"开会模式或键鼠空闲 ≥{CFG['idle_threshold_min']} 分钟时静默顺延并指数重提；"
-          f"双击托盘图标=全部完成；配置在 config.json / 控制台“⚙️设置”。", flush=True)
+          f"双击托盘=打开控制台；配置在 config.json / 控制台“⚙️设置”。", flush=True)
     print_urls()
     run_tray()
 
