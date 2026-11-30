@@ -20,6 +20,12 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
+      - name: Build exe (PyInstaller)
+        run: |
+          py -m pip install -r requirements.txt pyinstaller
+          py -c "import reminder; reminder._make_icon_image().save('icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(256,256)])"
+          py -m PyInstaller --onefile --noconsole --name StandupReminder --icon icon.ico reminder.py
+
       - name: Pack zip
         shell: pwsh
         env:
@@ -34,6 +40,8 @@ jobs:
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          files: standup-reminder-*-win.zip
+          files: |
+            standup-reminder-*-win.zip
+            dist/StandupReminder.exe
           generate_release_notes: true
           fail_on_unmatched_files: true

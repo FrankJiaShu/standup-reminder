@@ -2,7 +2,11 @@
 
 多类型定时提醒（喝水 / 起身走动），开会/离开时静默顺延并按**指数间隔**重提。附带 Web 控制台：实时倒计时、状态、今日统计、事件流，支持远程操作。
 
-## 在新电脑上跑起来（别人的电脑需要装什么）
+## 下载安装
+
+**普通用户（推荐）**：到 [Releases](https://github.com/FrankJiaShu/standup-reminder/releases) 下载 `StandupReminder.exe`，双击即用——无需 Python，托盘图标 + 控制台 + 企微推送全功能。首次运行 Windows 可能弹 SmartScreen（未签名的开源程序），点"仍要运行"；个别杀软误报属 PyInstaller 打包通病，添加信任即可（源码全在这里，可自行审查/自行编译）。
+
+**开发者 / 愿意装 Python 的**：
 
 前提：**Windows 10/11 + Python 3.10+**（[python.org](https://www.python.org/downloads/) 安装时勾选 "Add python.exe to PATH" 和 "py launcher"）。仅此而已——无数据库、无公网服务、纯本地运行。
 
