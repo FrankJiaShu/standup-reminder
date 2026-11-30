@@ -1,0 +1,19 @@
+{
+  "types": [
+    {"key": "water", "name": "喝水",     "emoji": "💧", "interval_min": 45},
+    {"key": "stand", "name": "起身走动", "emoji": "🚶", "interval_min": 60}
+  ],
+  "cron": "* * * * 1-5",
+  "prepare_ahead_min": 5,
+  "idle_threshold_min": 6,
+  "first_retry_min": 2,
+  "retry_factor": 2,
+  "max_retry_min": 30,
+  "wecom_webhook": {
+    "enabled": false,
+    "url": "",
+    "push_fire": true,
+    "push_prepare": false
+  },
+  "tailscale_dns": ""
+}
