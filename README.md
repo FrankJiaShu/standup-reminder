@@ -33,13 +33,17 @@
 
 ## 📦 下载安装
 
-### 🚀 普通用户：exe 双击即用
+### 🧰 方式一：安装器（推荐，含向导/卸载/开机自启）
 
-到 [**Releases**](https://github.com/FrankJiaShu/standup-reminder/releases) 下载 `StandupReminder.exe`，双击运行——**无需 Python**，托盘 + 控制台 + 推送全功能。
+到 [**Releases**](https://github.com/FrankJiaShu/standup-reminder/releases) 下载 `StandupReminder-Setup-x.x.x-win.exe`，向导里可选安装目录、桌面快捷方式与开机自启，带卸载程序。默认安装到 `%LOCALAPPDATA%\Programs\StandupReminder`，**无需管理员**。
+
+### 🚀 方式二：便携 exe，双击即用
+
+下载 `StandupReminder.exe`，放到任意目录双击运行——无需 Python，功能与安装版完全一致。
 
 > 首次运行 Windows 可能弹 SmartScreen（未签名的开源程序），点"仍要运行"；个别杀软误报属 PyInstaller 打包通病，添加信任即可。源码全在这里，欢迎自行审查与编译。
 
-### 🧑‍💻 开发者：源码运行
+### 🧑‍💻 方式三：开发者，源码运行
 
 前提：**Windows 10/11 + Python 3.10+**（安装时勾选 *"Add python.exe to PATH"* 与 *py launcher*），仅此而已。
 
@@ -50,9 +54,9 @@ start.vbs                                :: 无窗口启动（托盘 + 控制台
 安装开机自启.bat                          :: 可选：开机自动运行
 ```
 
-首次运行自动生成 `config.json`（默认喝水 45 分钟 / 起身 60 分钟、仅工作日），控制台地址见启动日志（本机 `http://localhost:8767`）。
+### 📄 配置文件在哪？
 
-> **exe 版**的 `config.json` 生成在 **exe 同目录**（源码版在脚本同目录）；两版共用单实例锁，同时只能跑一个，切换前先退出另一个。
+统一在 **`%APPDATA%\StandupReminder\config.json`**（资源管理器地址栏粘贴 `%APPDATA%\StandupReminder` 即达），与程序安装位置无关。首次运行自动生成；旧版放在程序旁的 `config.json` 启动时会自动迁移到新位置。
 
 ## 🎮 使用
 
@@ -139,6 +143,10 @@ start.vbs                                :: 无窗口启动（托盘 + 控制台
 3. 手机浏览器打开 `https://<机器名>.<你的tailnet>.ts.net/remind/`——任何网络可达、端到端加密、不经公网。
 
 > 网页是看板 + 远程操作；手机网页后台收不到推送（浏览器限制），可靠到达请走上面的企微推送。
+
+### 单实例与配置位置
+
+所有安装方式（安装器/便携 exe/源码）共用同一份配置与单实例锁，同时只能运行一个；`config.json` 统一在 `%APPDATA%\StandupReminder\`，升级/换目录不用重配。
 
 ## ❓ 常见问题
 

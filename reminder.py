@@ -54,12 +54,23 @@ DEFAULT_CONFIG = {
     "tailscale_dns": "",        # 你的 MagicDNS 域名（如 xxx.ts.net），用于推送消息里拼看板链接；留空则不带链接
 }
 
-# exe(PyInstaller) 模式下 __file__ 指向临时解压目录，配置必须落在 exe 旁边才能持久化
+# exe(PyInstaller) 模式下 __file__ 指向临时解压目录，程序目录须取 exe 所在目录
 if getattr(sys, "frozen", False):
     _app_dir = os.path.dirname(os.path.abspath(sys.executable))
 else:
     _app_dir = os.path.dirname(os.path.abspath(__file__))
-CONFIG_PATH = os.path.join(_app_dir, "config.json")
+
+
+def _config_dir() -> str:
+    """配置统一放 Windows 规范位置 %APPDATA%\\StandupReminder，与程序所在目录解耦。"""
+    base = os.environ.get("APPDATA") or _app_dir
+    d = os.path.join(base, "StandupReminder")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+CONFIG_PATH = os.path.join(_config_dir(), "config.json")
+LEGACY_CONFIG_PATH = os.path.join(_app_dir, "config.json")  # 旧版放在程序旁，启动时自动迁移
 WEB_HOST = "0.0.0.0"
 WEB_PORT = 8767   # 8765 被 wecom-bridge 占用
 BASE_PATH          = "/remind"          # Tailscale Serve 子路径（见 配置Tailscale访问.bat）
@@ -254,18 +265,18 @@ def validate_config(cfg):
     return out, None
 
 
-def _read_cfg_file():
-    """读取并校验 config.json。返回 (规范配置|None, 错误|None)；文件缺失 → (None, None)。"""
+def _read_cfg_file(path: str):
+    """读取并校验指定位置的 config.json。返回 (规范配置|None, 错误|None)；文件缺失 → (None, None)。"""
     try:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             raw = json.load(f)
     except FileNotFoundError:
         return None, None
     except Exception as e:
-        return None, f"config.json 解析失败：{e}"
+        return None, f"{path} 解析失败：{e}"
     norm, err = validate_config(raw)
     if err:
-        return None, f"config.json 校验失败：{err}"
+        return None, f"{path} 校验失败：{err}"
     return norm, None
 
 
@@ -283,7 +294,13 @@ def _cfg_mtime() -> float | None:
 
 CFG: dict = {}
 STARTUP_CFG_WARN: str | None = None
-_cfg, STARTUP_CFG_WARN = _read_cfg_file()
+_cfg, STARTUP_CFG_WARN = _read_cfg_file(CONFIG_PATH)
+_cfg_migrated = False
+if _cfg is None and STARTUP_CFG_WARN is None:  # 规范位置没有 → 尝试旧位置（程序旁）迁移
+    _cfg, warn2 = _read_cfg_file(LEGACY_CONFIG_PATH)
+    _cfg_migrated = _cfg is not None
+    if warn2:
+        STARTUP_CFG_WARN = warn2
 if _cfg is None:
     _cfg = json.loads(json.dumps(DEFAULT_CONFIG))
     try:
@@ -291,6 +308,14 @@ if _cfg is None:
     except OSError:
         pass
 CFG.update(_cfg)
+if _cfg_migrated:
+    try:
+        _write_cfg_file(_cfg)  # 迁移内容落到规范位置：热加载/设置面板以这里为准
+        print(f"[{now_str()}] 已从旧位置迁移配置 → {CONFIG_PATH}", flush=True)
+    except OSError:
+        pass
+if _cfg_migrated:
+    STARTUP_CFG_WARN = f"已从旧位置迁移配置：{LEGACY_CONFIG_PATH} → {CONFIG_PATH}"
 
 STATES: list[TypeState] = make_states()
 
@@ -457,7 +482,7 @@ def scheduler_loop() -> None:
             m = _cfg_mtime()
             if m is not None and m != last_mtime:
                 last_mtime = m
-                cfg, err = _read_cfg_file()
+                cfg, err = _read_cfg_file(CONFIG_PATH)
                 if err:
                     print(f"[{now_str()}] ⚠ {err}", flush=True)
                 elif cfg is not None:

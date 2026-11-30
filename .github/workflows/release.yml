@@ -20,11 +20,23 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
       - name: Build exe (PyInstaller)
         run: |
           py -m pip install -r requirements.txt pyinstaller
           py -c "import reminder; reminder._make_icon_image().save('icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(256,256)])"
           py -m PyInstaller --onefile --noconsole --name StandupReminder --icon icon.ico reminder.py
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $ver = ($env:TAG -replace '^v','')
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DVERSION=$ver" setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
 
       - name: Pack zip
         shell: pwsh
@@ -41,6 +53,7 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           files: |
+            installer/StandupReminder-Setup-*-win.exe
             standup-reminder-*-win.zip
             dist/StandupReminder.exe
           generate_release_notes: true
