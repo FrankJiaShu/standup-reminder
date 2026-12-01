@@ -1,7 +1,8 @@
 {
   "types": [
-    {"key": "water", "name": "喝水",     "emoji": "💧", "interval_min": 45},
-    {"key": "stand", "name": "起身走动", "emoji": "🚶", "interval_min": 60}
+    {"key": "water", "name": "喝水",     "emoji": "💧", "interval_min": 45, "msg": ""},
+    {"key": "stand", "name": "起身走动", "emoji": "🚶", "interval_min": 60,
+     "msg": "久坐压迫前列腺与精索静脉，长期易诱发前列腺炎、精索静脉曲张，腰椎颈椎也一起遭殃——立刻站起来走动 2 分钟！"}
   ],
   "cron": "* * * * 1-5",
   "prepare_ahead_min": 5,

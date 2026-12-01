@@ -36,8 +36,9 @@ TEST = "--test" in sys.argv
 # ====================== 配置（config.json 为准，控制台“⚙️ 设置”在线改） ======================
 DEFAULT_CONFIG = {
     "types": [
-        {"key": "water", "name": "喝水",     "emoji": "💧", "interval_min": 45},
-        {"key": "stand", "name": "起身走动", "emoji": "🚶", "interval_min": 60},
+        {"key": "water", "name": "喝水",     "emoji": "💧", "interval_min": 45, "msg": ""},
+        {"key": "stand", "name": "起身走动", "emoji": "🚶", "interval_min": 60,
+         "msg": "久坐压迫前列腺与精索静脉，长期易诱发前列腺炎、精索静脉曲张，腰椎颈椎也一起遭殃——立刻站起来走动 2 分钟！"},
     ],
     "cron": "* * * * 1-5",      # 提醒时段：分 时 日 月 周（0/7=周日）；"* 9-19 * * 1-5"=工作日白天
     "prepare_ahead_min": 5,     # 到点前预告
@@ -116,8 +117,9 @@ class TypeState:
     """一种提醒类型的全部运行状态。"""
 
     def __init__(self, key: str, name: str, emoji: str, interval_min: int,
-                 start_at: float | None = None) -> None:
+                 start_at: float | None = None, msg: str = "") -> None:
         self.key, self.name, self.emoji = key, name, emoji
+        self.msg = msg  # 自定义提醒文案（如健康警示）；空则用通用文案
         # 自检模式用秒级周期，便于快速跑通调度逻辑
         self.interval_s    = 3 if TEST else interval_min * 60
         self.first_retry_s = 2 if TEST else CFG["first_retry_min"] * 60
@@ -145,7 +147,8 @@ class TypeState:
 
 
 def make_states(start_at: float | None = None) -> list[TypeState]:
-    return [TypeState(t["key"], t["name"], t["emoji"], t["interval_min"], start_at)
+    return [TypeState(t["key"], t["name"], t["emoji"], t["interval_min"], start_at,
+                      t.get("msg", ""))
             for t in CFG["types"]]
 
 
@@ -234,8 +237,9 @@ def validate_config(cfg):
         iv = t.get("interval_min")
         if not isinstance(iv, int) or isinstance(iv, bool) or not (1 <= iv <= 1440):
             return None, f"“{name}” interval_min 需为 1~1440 的整数分钟"
+        msg = str(t.get("msg") or "").strip()[:120]  # 可选：自定义提醒文案（如健康警示）
         seen.add(key)
-        norm_types.append({"key": key, "name": name, "emoji": emoji, "interval_min": iv})
+        norm_types.append({"key": key, "name": name, "emoji": emoji, "interval_min": iv, "msg": msg})
     cron = str(cfg.get("cron") or "").strip()
     if not valid_cron(cron):
         return None, f"cron 表达式非法：{cron!r}（应为五段：分 时 日 月 周）"
@@ -340,8 +344,12 @@ def tick(ts: TypeState, now: float) -> str:
                 if deferred_now():
                     return "none"  # 开会/离开中不预告，也不补发
                 mins = max(1, round((ts.next_fire - now) / 60))
-                notify(f"{ts.emoji} 还有 {mins} 分钟该{ts.name}", "先准备一下：接杯水、站起来活动活动")
-                notify_wecom(f"{ts.emoji} 预告：还有 {mins} 分钟该{ts.name}，先准备一下（久坐提醒器）", "prepare")
+                if ts.msg:
+                    prepare_body = f"{ts.msg}（{mins} 分钟后正式提醒）"
+                else:
+                    prepare_body = "先准备一下：接杯水、站起来活动活动"
+                notify(f"{ts.emoji} 还有 {mins} 分钟该{ts.name}", prepare_body)
+                notify_wecom(f"{ts.emoji} 预告：还有 {mins} 分钟该{ts.name}，{prepare_body}（久坐提醒器）", "prepare")
                 log(f"{ts.emoji} 预告 {ts.name}（提前 {mins} 分钟）")
                 return "pre"
             return "none"
@@ -362,12 +370,13 @@ def tick(ts: TypeState, now: float) -> str:
             extra = ""
         else:
             extra = f"，已为你顺延 {overdue} 分钟" if overdue >= 1 else ""
-        notify(f"{ts.emoji} 该{ts.name}啦", f"离开屏幕 2 分钟，身体会感谢你{extra}")
+        base = ts.msg or "离开屏幕 2 分钟，身体会感谢你"
+        notify(f"{ts.emoji} 该{ts.name}啦", f"{base}{extra}")
         board = ""
         ts_dns = str(CFG.get("tailscale_dns") or "").strip()
         if ts_dns:
             board = f"\n手机确认/看板：https://{socket.gethostname().lower()}.{ts_dns}{BASE_PATH}/"
-        notify_wecom(f"{ts.emoji} 久坐提醒：该{ts.name}啦{extra}{board}", "fire")
+        notify_wecom(f"{ts.emoji} 久坐提醒：该{ts.name}啦——{base}{extra}{board}", "fire")
         ts.last_fire = now
         ts.fires_today += 1
         ts.next_fire = now + ts.retry_s
@@ -403,7 +412,8 @@ def apply_config(cfg: dict) -> str | None:
         now = time.time()
         new_states = []
         for t in cfg["types"]:
-            ts = TypeState(t["key"], t["name"], t["emoji"], t["interval_min"])
+            ts = TypeState(t["key"], t["name"], t["emoji"], t["interval_min"],
+                           msg=t.get("msg", ""))
             old = old_by_key.get(ts.key)
             if old:
                 ts.pending = old.pending
@@ -633,6 +643,8 @@ dialog::backdrop{background:rgba(4,8,16,.6)}
 dialog h3{margin:0 0 14px;font-size:16px}
 .trow{display:grid;grid-template-columns:56px 1fr 110px 44px;gap:8px;margin-bottom:8px;align-items:center}
 .trow button{padding:6px 0;border-radius:8px}
+.trowwrap{margin-bottom:12px}
+.msgrow{width:100%;margin-top:6px}
 input{background:#0d1420;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:7px 9px;font-size:13px;font-family:inherit;width:100%}
 input:focus{outline:none;border-color:var(--acc)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
@@ -732,11 +744,11 @@ let CFGUI=null;
 async function openCfg(){try{const r=await fetch('api/config');CFGUI=await r.json();$('cfgErr').textContent='';renderCfg();cfgDlg.showModal()}catch(e){$('cfgErr').textContent='读取配置失败'}}
 function renderCfg(){$('c_cron').value=CFGUI.cron;$('c_pre').value=CFGUI.prepare_ahead_min;$('c_idle').value=CFGUI.idle_threshold_min;$('c_fr').value=CFGUI.first_retry_min;$('c_rf').value=CFGUI.retry_factor;$('c_mr').value=CFGUI.max_retry_min;
  const w=CFGUI.wecom_webhook||{};$('c_wurl').value=w.url||'';$('c_wen').checked=!!w.enabled;$('c_wfire').checked=w.push_fire!==false;$('c_wpre').checked=!!w.push_prepare;
- $('typeRows').innerHTML=CFGUI.types.map((t,i)=>'<div class="trow"><input data-i="'+i+'" data-f="emoji" value="'+esc(t.emoji)+'" maxlength="4" title="emoji"><input data-i="'+i+'" data-f="name" value="'+esc(t.name)+'" maxlength="12" placeholder="名称"><input data-i="'+i+'" data-f="interval_min" type="number" min="1" max="1440" value="'+t.interval_min+'" title="间隔分钟"><button class="mini" onclick="delRow('+i+')">✕</button></div>').join('')}
+ $('typeRows').innerHTML=CFGUI.types.map((t,i)=>'<div class="trowwrap"><div class="trow"><input data-i="'+i+'" data-f="emoji" value="'+esc(t.emoji)+'" maxlength="4" title="emoji"><input data-i="'+i+'" data-f="name" value="'+esc(t.name)+'" maxlength="12" placeholder="名称"><input data-i="'+i+'" data-f="interval_min" type="number" min="1" max="1440" value="'+t.interval_min+'" title="间隔分钟"><button class="mini" onclick="delRow('+i+')">✕</button></div><input class="msgrow" data-i="'+i+'" data-f="msg" value="'+esc(t.msg||'')+'" maxlength="120" placeholder="可选：自定义提醒文案（如健康警示），留空用通用文案"></div>').join('')}
 function addTypeRow(){CFGUI.types.push({key:'',name:'新提醒',emoji:'⏰',interval_min:30});renderCfg()}
 function delRow(i){CFGUI.types.splice(i,1);renderCfg()}
 async function saveCfg(){
- const types=CFGUI.types.map((t,i)=>({key:t.key||'',emoji:gv(i,'emoji')||'⏰',name:gv(i,'name'),interval_min:+gv(i,'interval_min')||0}));
+ const types=CFGUI.types.map((t,i)=>({key:t.key||'',emoji:gv(i,'emoji')||'⏰',name:gv(i,'name'),interval_min:+gv(i,'interval_min')||0,msg:gv(i,'msg')}));
  const body={types,cron:$('c_cron').value.trim(),prepare_ahead_min:+$('c_pre').value||0,idle_threshold_min:+$('c_idle').value||0,first_retry_min:+$('c_fr').value||0,retry_factor:+$('c_rf').value||0,max_retry_min:+$('c_mr').value||0,
   wecom_webhook:{enabled:$('c_wen').checked,url:$('c_wurl').value.trim(),push_fire:$('c_wfire').checked,push_prepare:$('c_wpre').checked}};
  try{const r=await fetch('api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
