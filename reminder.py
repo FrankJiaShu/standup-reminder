@@ -55,6 +55,12 @@ DEFAULT_CONFIG = {
     "tailscale_dns": "",        # 你的 MagicDNS 域名（如 xxx.ts.net），用于推送消息里拼看板链接；留空则不带链接
 }
 
+# 各类型“留空时的默认文案”：用户没自定义就用它（起身走动默认走健康警示路线）
+BUILTIN_MSGS = {
+    "stand": "久坐压迫前列腺与精索静脉，长期易诱发前列腺炎、精索静脉曲张，腰椎颈椎也一起遭殃——立刻站起来走动 2 分钟！",
+}
+
+
 # exe(PyInstaller) 模式下 __file__ 指向临时解压目录，程序目录须取 exe 所在目录
 if getattr(sys, "frozen", False):
     _app_dir = os.path.dirname(os.path.abspath(sys.executable))
@@ -119,7 +125,8 @@ class TypeState:
     def __init__(self, key: str, name: str, emoji: str, interval_min: int,
                  start_at: float | None = None, msg: str = "") -> None:
         self.key, self.name, self.emoji = key, name, emoji
-        self.msg = msg  # 自定义提醒文案（如健康警示）；空则用通用文案
+        # msg 留空 = 用该类型的内置默认文案（BUILTIN_MSGS），再没有才退回通用文案
+        self.msg = msg or BUILTIN_MSGS.get(key, "")
         # 自检模式用秒级周期，便于快速跑通调度逻辑
         self.interval_s    = 3 if TEST else interval_min * 60
         self.first_retry_s = 2 if TEST else CFG["first_retry_min"] * 60
@@ -744,7 +751,7 @@ let CFGUI=null;
 async function openCfg(){try{const r=await fetch('api/config');CFGUI=await r.json();$('cfgErr').textContent='';renderCfg();cfgDlg.showModal()}catch(e){$('cfgErr').textContent='读取配置失败'}}
 function renderCfg(){$('c_cron').value=CFGUI.cron;$('c_pre').value=CFGUI.prepare_ahead_min;$('c_idle').value=CFGUI.idle_threshold_min;$('c_fr').value=CFGUI.first_retry_min;$('c_rf').value=CFGUI.retry_factor;$('c_mr').value=CFGUI.max_retry_min;
  const w=CFGUI.wecom_webhook||{};$('c_wurl').value=w.url||'';$('c_wen').checked=!!w.enabled;$('c_wfire').checked=w.push_fire!==false;$('c_wpre').checked=!!w.push_prepare;
- $('typeRows').innerHTML=CFGUI.types.map((t,i)=>'<div class="trowwrap"><div class="trow"><input data-i="'+i+'" data-f="emoji" value="'+esc(t.emoji)+'" maxlength="4" title="emoji"><input data-i="'+i+'" data-f="name" value="'+esc(t.name)+'" maxlength="12" placeholder="名称"><input data-i="'+i+'" data-f="interval_min" type="number" min="1" max="1440" value="'+t.interval_min+'" title="间隔分钟"><button class="mini" onclick="delRow('+i+')">✕</button></div><input class="msgrow" data-i="'+i+'" data-f="msg" value="'+esc(t.msg||'')+'" maxlength="120" placeholder="可选：自定义提醒文案（如健康警示），留空用通用文案"></div>').join('')}
+ $('typeRows').innerHTML=CFGUI.types.map((t,i)=>'<div class="trowwrap"><div class="trow"><input data-i="'+i+'" data-f="emoji" value="'+esc(t.emoji)+'" maxlength="4" title="emoji"><input data-i="'+i+'" data-f="name" value="'+esc(t.name)+'" maxlength="12" placeholder="名称"><input data-i="'+i+'" data-f="interval_min" type="number" min="1" max="1440" value="'+t.interval_min+'" title="间隔分钟"><button class="mini" onclick="delRow('+i+')">✕</button></div><input class="msgrow" data-i="'+i+'" data-f="msg" value="'+esc(t.msg||'')+'" maxlength="120" placeholder="可选：自定义提醒文案；留空 = 内置默认（起身走动为健康警示）"></div>').join('')}
 function addTypeRow(){CFGUI.types.push({key:'',name:'新提醒',emoji:'⏰',interval_min:30});renderCfg()}
 function delRow(i){CFGUI.types.splice(i,1);renderCfg()}
 async function saveCfg(){
