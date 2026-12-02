@@ -645,6 +645,7 @@ ul.hist li b{color:#dbe6f5;font-weight:550;font-family:ui-monospace,Consolas,mon
 .foot{color:var(--mut);font-size:12px;text-align:center;margin-top:26px}
 .foot a{color:var(--acc);text-decoration:none}
 .foot a:hover{text-decoration:underline}
+.histmore{text-align:center;margin-top:8px}
 dialog{background:#141b2b;color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,92vw)}
 dialog::backdrop{background:rgba(4,8,16,.6)}
 dialog h3{margin:0 0 14px;font-size:16px}
@@ -679,7 +680,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <span class="badge" id="idle"></span>
 </div>
 <div class="cards" id="cards"></div>
-<h2>最近事件</h2><ul class="hist" id="hist"></ul>
+<h2>最近事件</h2><ul class="hist" id="hist"></ul><div class="histmore" id="histMore"></div>
 <p class="foot">💧 StandupReminder · 开源免费 · <a href="__GITHUB_URL__" target="_blank" rel="noopener">GitHub 仓库</a> · 觉得好用点个 ⭐</p>
 <dialog id="cfgDlg">
   <h3>⚙️ 提醒设置（保存立即生效）</h3>
@@ -706,7 +707,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p class="smallmut">周期改动后按新周期重新计时（未确认的提醒保留）；本面板与 config.json 等效，文件改动 5 秒内热加载</p>
 </dialog>
 <script>
-let snap=null,skew=0;
+let snap=null,skew=0,histLimit=10;
 const $=id=>document.getElementById(id);
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 async function refresh(){try{const r=await fetch('api/state');snap=await r.json();skew=snap.now-Date.now()/1000;render()}catch(e){$('sub').textContent='无法连接后端（程序未运行？）'}}
@@ -740,7 +741,9 @@ function render(){if(!snap)return;
      '<div class="meta">'+meta+'</div>'+
      '<button class="ok" onclick="ack(\\''+t.key+'\\')">我做到了 ✓</button></div>';
  }).join('');
- $('hist').innerHTML=snap.history.length?snap.history.map(h=>'<li><b>'+h.t+'</b>'+esc(h.text)+'</li>').join(''):'<li>暂无事件</li>';
+ $('hist').innerHTML=snap.history.length?snap.history.slice(-histLimit).reverse().map(h=>'<li><b>'+h.t+'</b>'+esc(h.text)+'</li>').join(''):'<li>暂无事件</li>';
+ const total=snap.history.length;
+ $('histMore').innerHTML= total>histLimit ? '<button class="mini" onclick="histLimit+=15;render()">⬇ 显示更早（共 '+total+' 条）</button>' : (histLimit>10 ? '<button class="mini" onclick="histLimit=10;render()">⬆ 收起</button>' : '');
 }
 setInterval(()=>{if(snap)render()},500);
 setInterval(refresh,2000);refresh();
