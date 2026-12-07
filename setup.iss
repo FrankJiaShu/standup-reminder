@@ -29,13 +29,14 @@ Name: "autostart"; Description: "开机自动启动久坐提醒器(&S)"; GroupDe
 
 [Files]
 Source: "dist\StandupReminder.exe"; DestDir: "{app}"
+Source: "console.vbs"; DestDir: "{app}"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\StandupReminder.exe"
-Name: "{group}\{#MyAppName} 控制台"; Filename: "{code:GetBrowser}"; Parameters: "--app=http://localhost:8767/remind/"; Check: HasBrowser
+Name: "{group}\{#MyAppName} 控制台"; Filename: "{app}\console.vbs"
 Name: "{group}\卸载{#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\StandupReminder.exe"; Tasks: desktopicon
-Name: "{userdesktop}\{#MyAppName} 控制台"; Filename: "{code:GetBrowser}"; Parameters: "--app=http://localhost:8767/remind/"; Tasks: consoleicon
+Name: "{userdesktop}\{#MyAppName} 控制台"; Filename: "{app}\console.vbs"; Tasks: consoleicon
 Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\StandupReminder.exe"; Tasks: autostart
 
 [Code]
