@@ -22,6 +22,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -933,8 +934,38 @@ def on_done(icon, item) -> None:
         pass
 
 
+def find_desktop_browser() -> str | None:
+    """找 Edge/Chrome 的可执行文件（Edge 是 Windows 自带，几乎必有）。"""
+    cands = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
+    ]
+    for c in cands:
+        if os.path.exists(c):
+            return c
+    return None
+
+
+def open_app_window() -> bool:
+    """用 Edge/Chrome --app 模式打开独立应用窗口（无地址栏/标签栏）；失败回退默认浏览器。"""
+    url = f"http://localhost:{WEB_PORT}{BASE_PATH}/"
+    exe = find_desktop_browser()
+    if exe:
+        try:
+            subprocess.Popen([exe, f"--app={url}", "--window-size=840,1000"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        except OSError:
+            pass
+    webbrowser.open(url)
+    return False
+
+
 def on_open_console(icon, item) -> None:
-    webbrowser.open(f"http://localhost:{WEB_PORT}")
+    open_app_window()
 
 
 def on_test_now(icon, item) -> None:

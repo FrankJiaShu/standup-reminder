@@ -31,11 +31,9 @@
 | 📱 | **手机提醒** | 企微群机器人 webhook 推送 + Tailscale 看板，人不在电脑也能收 |
 | 🪶 | **零负担** | 纯标准库 HTTP 服务，3 个纯 Python 依赖，无数据库无公网依赖 |
 
-## 📦 下载安装
-
 ### 🧰 方式一：安装器（推荐，含向导/卸载/开机自启）
 
-到 [**Releases**](https://github.com/FrankJiaShu/standup-reminder/releases) 下载 `StandupReminder-Setup-x.x.x-win.exe`，向导里可选安装目录、桌面快捷方式与开机自启，带卸载程序。默认安装到 `%LOCALAPPDATA%\Programs\StandupReminder`，**无需管理员**。
+到 [**Releases**](https://github.com/FrankJiaShu/standup-reminder/releases) 下载 `StandupReminder-Setup-x.x.x-win.exe`，向导里可选安装目录、桌面快捷方式（程序 + 独立窗口控制台）与开机自启，带卸载程序。默认安装到 `%LOCALAPPDATA%\Programs\StandupReminder`，**无需管理员**。
 
 ### 🚀 方式二：便携 exe，双击即用
 
@@ -58,11 +56,11 @@ start.vbs                                :: 无窗口启动（托盘 + 控制台
 
 统一在 **`%APPDATA%\StandupReminder\config.json`**（资源管理器地址栏粘贴 `%APPDATA%\StandupReminder` 即达），与程序安装位置无关。首次运行自动生成；旧版放在程序旁的 `config.json` 启动时会自动迁移到新位置。
 
-## 🎮 使用
+### 🎮 使用
 
 | 操作 | 效果 |
 |---|---|
-| **双击托盘图标** | 打开浏览器控制台 |
+| **双击托盘图标** / 桌面"控制台"快捷方式 | 打开**独立应用窗口**（Edge/Chrome --app 模式，无地址栏无标签栏，不像浏览器页面） |
 | 托盘右键菜单 | 我做到了 ✓（全部） / 立即提醒 / 开会模式 / 打开控制台 / 退出 |
 | 控制台卡片按钮 | 单类"我做到了" / 全部完成 / 开会模式开关 |
 | 弹提醒后不处理 | 按指数间隔重提，直到你确认 |
