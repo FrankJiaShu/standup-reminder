@@ -37,6 +37,15 @@ For i = 1 To 16
 Next
 
 ' 3) Edge/Chrome --app 独立窗口；都没有则系统默认浏览器兜底
+' 3 秒防抖：连续双击快捷方式只开一个窗口
+lock = sh.ExpandEnvironmentStrings("%APPDATA%") & "\StandupReminder\.console_opened"
+On Error Resume Next
+If fso.FileExists(lock) Then
+    If DateDiff("s", fso.GetFile(lock).DateLastModified, Now) < 3 Then WScript.Quit
+End If
+fso.CreateTextFile(lock, True).Close
+On Error GoTo 0
+
 edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe")
 If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%\Microsoft\Edge\Application\msedge.exe")
 If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")

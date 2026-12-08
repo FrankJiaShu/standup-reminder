@@ -30,7 +30,11 @@ import time
 import urllib.request
 import webbrowser
 from collections import deque
+from ctypes import wintypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+CONSOLE_WINDOW_TITLE = "久坐提醒控制台"  # 页面 <title>，也是 Edge/Chrome --app 窗口标题
+_last_open_ts = 0.0  # 上次开控制台窗口的时间（3 秒节流，防托盘单击+双击连发双窗口）
 
 TEST = "--test" in sys.argv
 
@@ -949,18 +953,50 @@ def find_desktop_browser() -> str | None:
     return None
 
 
+def focus_existing_console() -> bool:
+    """已有控制台窗口则聚焦（最小化则还原），返回是否找到。"""
+    user32 = ctypes.windll.user32
+    found = []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    def _cb(hwnd, _lparam):
+        if user32.IsWindowVisible(hwnd):
+            n = user32.GetWindowTextLengthW(hwnd)
+            buf = ctypes.create_unicode_buffer(n + 1)
+            user32.GetWindowTextW(hwnd, buf, n + 1)
+            if buf.value.strip() == CONSOLE_WINDOW_TITLE:
+                found.append(hwnd)
+        return True
+
+    user32.EnumWindows(_cb, 0)
+    if not found:
+        return False
+    hwnd = found[0]
+    if user32.IsIconic(hwnd):  # 最小化则还原
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    user32.SetForegroundWindow(hwnd)
+    return True
+
+
 def open_app_window() -> bool:
-    """用 Edge/Chrome --app 模式打开独立应用窗口（无地址栏/标签栏）；失败回退默认浏览器。"""
+    """用 Edge/Chrome --app 模式打开独立应用窗口；全局只允许一个，已有则聚焦。"""
+    if focus_existing_console():
+        return True
+    global _last_open_ts
+    if time.time() - _last_open_ts < 3:  # 托盘单击+双击会连发两次，3 秒内只开一次
+        return True
     url = f"http://localhost:{WEB_PORT}{BASE_PATH}/"
     exe = find_desktop_browser()
     if exe:
         try:
             subprocess.Popen([exe, f"--app={url}", "--window-size=840,1000"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            _last_open_ts = time.time()
             return True
         except OSError:
             pass
     webbrowser.open(url)
+    _last_open_ts = time.time()
     return False
 
 
